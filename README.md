@@ -36,6 +36,16 @@ pnpm run generate
 
 The container runs Caddy and the [LocalSend signaling server](https://github.com/localsend/localsend/tree/main/server) together. Caddy serves the web app over HTTPS and forwards `/v1/ws` to the server on loopback. The image builds the server from the revision pinned in `Containerfile` with `docker/rooms.patch` applied.
 
+The image runs both services as UID/GID `10001:10001`. Compose drops all Linux capabilities, prevents privilege escalation and makes the root filesystem read-only. Only the `caddy-data` volume needs write access. HTTPS uses port `8443` inside the container and `8080` on the host.
+
+**Upgrading a root-owned volume** — Back up the volume and stop the old service with `docker compose stop localsendweb`. If `/data/caddy` belongs to root, run this one-time migration from the existing Compose project before recreating the container. It preserves the CA and certificates. Skip this step for a fresh deployment.
+
+```bash
+docker run --rm --network none --read-only --cap-drop ALL --cap-add CHOWN \
+  --volumes-from "$(docker compose ps -aq localsendweb)" \
+  --user 0:0 --entrypoint chown debian:trixie-slim -R 10001:10001 /data/caddy
+```
+
 Run these commands alongside `docker-compose.yml` and open `https://<host>:8080`. Clients may need to trust Caddy's internal CA. Keep the `caddy-data` volume to preserve it.
 
 ```bash

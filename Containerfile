@@ -22,16 +22,19 @@ RUN corepack enable pnpm && \
 FROM caddy:alpine AS caddy
 FROM debian:trixie-slim
 
-ENV XDG_DATA_HOME=/data XDG_CONFIG_HOME=/config \
+ENV XDG_DATA_HOME=/data \
     ROOM_MODE=ip STUN_ENABLED=false
-COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
+RUN --mount=type=bind,from=caddy,source=/usr/bin/caddy,target=/tmp/caddy \
+    install -m 0755 /tmp/caddy /usr/bin/caddy && \
+    install -d -m 0700 -o 10001 -g 10001 /data/caddy
 COPY --from=signaling /src/target/release/server /usr/local/bin/signaling
 COPY --from=signaling /src/LICENSE /usr/share/doc/signaling/LICENSE
 COPY --from=builder /data/.output/public /usr/share/caddy
 COPY docker/Caddyfile /etc/caddy/Caddyfile
 COPY docker/start.sh /start.sh
-RUN sed -i 's/\r$//' /start.sh && bash -n /start.sh && \
-    caddy adapt --config /etc/caddy/Caddyfile > /dev/null
+RUN sed -i 's/\r$//' /start.sh && bash -n /start.sh
 
-EXPOSE 443
+USER 10001:10001
+RUN test -w /data/caddy && caddy adapt --config /etc/caddy/Caddyfile > /dev/null
+EXPOSE 8443
 ENTRYPOINT ["/bin/bash", "/start.sh"]

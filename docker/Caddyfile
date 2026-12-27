@@ -1,4 +1,11 @@
-https:// {
+{
+	admin off
+	persist_config off
+	skip_install_trust
+	auto_https disable_redirects
+}
+
+https://:8443 {
 	tls internal {
 		on_demand
 	}
