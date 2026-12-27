@@ -46,6 +46,7 @@ export const store = reactive({
 
   // Signaling connection to the server
   signaling: null as SignalingConnection | null,
+  stunServers: defaultStun,
 
   // Client information of the current user that we received from the server
   client: null as ClientInfo | null,
@@ -82,8 +83,15 @@ export async function setupConnection({
 async function connectionLoop(url: string) {
   while (true) {
     try {
+      const bundled = url.startsWith("/");
+      if (bundled) {
+        const response = await fetch("/v1/config", { cache: "no-store" });
+        if (!response.ok) throw new Error("Failed to load WebRTC settings");
+        const config = await response.json();
+        store.stunServers = config.stunEnabled === true ? defaultStun : [];
+      }
       store.signaling = await SignalingConnection.connect({
-        url: url,
+        url: bundled ? `wss://${window.location.host}${url}` : url,
         info: store._proposingClient!,
         onMessage: (data: WsServerMessage) => {
           switch (data.type) {
@@ -178,7 +186,7 @@ export async function startSendSession({
   try {
     await sendFiles({
       signaling: store.signaling as SignalingConnection,
-      stunServers: defaultStun,
+      stunServers: store.stunServers,
       fileDtoList: fileDtoList,
       fileMap: fileMap,
       targetId: targetId,
@@ -227,7 +235,7 @@ export async function acceptOffer({
   try {
     await receiveFiles({
       signaling: store.signaling as SignalingConnection,
-      stunServers: defaultStun,
+      stunServers: store.stunServers,
       offer: offer,
       signingKey: store.key!,
       pin: store.pin ? { pin: store.pin, maxTries: PIN_MAX_TRIES } : undefined,

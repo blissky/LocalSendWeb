@@ -1,0 +1,58 @@
+--- a/server/src/config/state.rs
++++ b/server/src/config/state.rs
+@@ -8,2 +8,2 @@
+-/// IP -> Peer ID -> PeerInfo + WebSocket message sender.
++/// Room -> Peer ID -> PeerInfo + WebSocket message sender.
+ pub type TxMap = Arc<Mutex<HashMap<String, HashMap<Uuid, ClientState>>>>;
+@@ -11,2 +11,3 @@
+ pub struct ClientState {
++    pub ip_group: String,
+     pub client: ClientInfoWithoutId,
+--- a/server/src/controller/ws_controller.rs
++++ b/server/src/controller/ws_controller.rs
+@@ -94,2 +94,6 @@
+     let peer_id = peer.id;
++    let room = match std::env::var("ROOM_MODE").as_deref() {
++        Ok("global") => "global".to_owned(),
++        _ => ip_group.clone(),
++    };
+     let (tx, mut rx) = mpsc::channel(PEER_CHANNEL_CAPACITY);
+@@ -110,3 +114,4 @@
+-            let tx_local_map = tx_map.entry(ip_group.clone()).or_insert_with(HashMap::new);
+-            if tx_local_map.len() >= *MAX_CONNECTIONS {
++            let tx_local_map = tx_map.entry(room.clone()).or_insert_with(HashMap::new);
++            let connections = tx_local_map.values().filter(|peer| peer.ip_group == ip_group);
++            if connections.count() >= *MAX_CONNECTIONS {
+                 limit_reached = true;
+@@ -133,2 +138,3 @@
+                 ClientState {
++                    ip_group: ip_group.clone(),
+                     client: ClientInfoWithoutId::from(peer.clone()),
+@@ -177,2 +183,2 @@
+-    let ip_group_clone = ip_group.clone();
++    let room_clone = room.clone();
+     let mut recv_task = tokio::spawn(async move {
+@@ -182,2 +188,2 @@
+-                    if protect_ddos_request_count(&request_count_map, &ip_group_clone)
++                    if protect_ddos_request_count(&request_count_map, &ip_group)
+                         .await
+@@ -198,2 +204,2 @@
+-                                &ip_group_clone,
++                                &room_clone,
+                                 peer_id,
+@@ -207,2 +213,2 @@
+-                                &ip_group_clone,
++                                &room_clone,
+                                 peer.clone(),
+@@ -216,2 +222,2 @@
+-                                &ip_group_clone,
++                                &room_clone,
+                                 peer.clone(),
+@@ -250,2 +256,2 @@
+-        let final_active_connections = match tx_map.get_mut(&ip_group) {
++        let final_active_connections = match tx_map.get_mut(&room) {
+             Some(tx_local_map) => {
+@@ -254,2 +260,2 @@
+-                    tx_map.remove(&ip_group);
++                    tx_map.remove(&room);
+                     0

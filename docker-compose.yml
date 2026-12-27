@@ -1,0 +1,14 @@
+services:
+  localsendweb:
+    image: ghcr.io/blissky/localsendweb:latest
+    restart: unless-stopped
+    environment:
+      ROOM_MODE: "ip"
+      STUN_ENABLED: "false"
+    ports:
+      - "8080:443"
+    volumes:
+      - caddy-data:/data
+
+volumes:
+  caddy-data:

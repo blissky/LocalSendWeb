@@ -34,15 +34,25 @@ pnpm run generate
 
 ### Self-hosting
 
-1. Clone this repo
-2. Build: `docker build --tag localsend-web --file Containerfile .`
-3. Run: `docker run --rm --publish 8080:443 --volume caddy-data:/data localsend-web`
+The container runs Caddy and the [LocalSend signaling server](https://github.com/localsend/localsend/tree/main/server) together. Caddy serves the web app over HTTPS and forwards `/v1/ws` to the server on loopback. The image builds the server from the revision pinned in `Containerfile` with `docker/rooms.patch` applied.
 
-**Note**:
-The web app requires a signaling server to work. By default, it uses the public signaling server at `wss://public.localsend.org/v1/ws`.
-You can change this by setting the `SIGNALING_URL` environment variable during `pnpm run generate`.
+Run these commands alongside `docker-compose.yml` and open `https://<host>:8080`. Clients may need to trust Caddy's internal CA. Keep the `caddy-data` volume to preserve it.
 
-To be fully self-hosted, you can also deploy your own [signaling server](https://github.com/localsend/localsend/tree/main/server).
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Edit the service's `environment` in `docker-compose.yml`, run `docker compose up -d` again and reload open pages. Neither setting requires rebuilding the image.
+
+| Variable | Default | Behavior |
+| --- | --- | --- |
+| `ROOM_MODE` | `ip` | Group clients by IPv4 address or IPv6 /64 as seen by Caddy. Different IPv4 addresses on the same LAN are separate. Use `global` only on trusted networks where all clients may discover each other. Both modes retain per-IP limits. |
+| `STUN_ENABLED` | `"false"` | Set to `"true"` to let browsers use `stun:stun.l.google.com:19302` for WebRTC connectivity. STUN does not change room membership. |
+
+To build locally, run `docker build --tag localsend-web --file Containerfile .` and use `localsend-web` as the Compose image.
+
+Standalone static builds outside the container still use `wss://public.localsend.org/v1/ws` by default. Set `SIGNALING_URL` to an absolute WebSocket URL during `pnpm run generate` to override it.
 
 ## Contributing
 
