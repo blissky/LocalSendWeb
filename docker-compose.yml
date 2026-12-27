@@ -8,11 +8,14 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "443"
     environment:
+      HTTPS_ENABLED: "true"
       ROOM_MODE: "ip"
       STUN_ENABLED: "false"
     ports:
-      - "8080:8443"
+      - "8080:443"
     volumes:
       - caddy-data:/data
 

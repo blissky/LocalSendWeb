@@ -1,6 +1,10 @@
 #!/bin/bash
 set -eu
 
+case "$HTTPS_ENABLED" in
+    true|false) ;;
+    *) echo "HTTPS_ENABLED must be true or false" >&2; exit 1 ;;
+esac
 case "$ROOM_MODE" in
     ip|global) ;;
     *) echo "ROOM_MODE must be ip or global" >&2; exit 1 ;;

@@ -2,14 +2,25 @@
 	admin off
 	persist_config off
 	skip_install_trust
-	auto_https disable_redirects
+	auto_https off
 }
 
-https://:8443 {
-	tls internal {
-		on_demand
+(site_true) {
+	https:// {
+		tls internal {
+			on_demand
+		}
+		import routes
 	}
+}
 
+(site_false) {
+	:443 {
+		import routes
+	}
+}
+
+(routes) {
 	handle /v1/ws {
 		reverse_proxy 127.0.0.1:3000
 	}
@@ -25,3 +36,5 @@ https://:8443 {
 		file_server
 	}
 }
+
+import site_{$HTTPS_ENABLED:true}

@@ -23,7 +23,7 @@ FROM caddy:alpine AS caddy
 FROM debian:trixie-slim
 
 ENV XDG_DATA_HOME=/data \
-    ROOM_MODE=ip STUN_ENABLED=false
+    HTTPS_ENABLED=true ROOM_MODE=ip STUN_ENABLED=false
 RUN --mount=type=bind,from=caddy,source=/usr/bin/caddy,target=/tmp/caddy \
     install -m 0755 /tmp/caddy /usr/bin/caddy && \
     install -d -m 0700 -o 10001 -g 10001 /data/caddy
@@ -35,6 +35,7 @@ COPY docker/start.sh /start.sh
 RUN sed -i 's/\r$//' /start.sh && bash -n /start.sh
 
 USER 10001:10001
-RUN test -w /data/caddy && caddy adapt --config /etc/caddy/Caddyfile > /dev/null
-EXPOSE 8443
+RUN test -w /data/caddy && caddy adapt --config /etc/caddy/Caddyfile > /dev/null && \
+    HTTPS_ENABLED=false caddy adapt --config /etc/caddy/Caddyfile > /dev/null
+EXPOSE 443
 ENTRYPOINT ["/bin/bash", "/start.sh"]
